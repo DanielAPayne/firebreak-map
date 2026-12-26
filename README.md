@@ -1,10 +1,26 @@
 # Firebreak map
 
+[![Python CI](https://github.com/DanielAPayne/firebreak-map/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DanielAPayne/firebreak-map/actions/workflows/ci.yml)
+
 If one CI job, token or laptop in your delivery pipeline were compromised today, what could it reach? Firebreak map answers that for a GitHub account or organization and, optionally, an AWS account, and prints the ordered plan to cut it off. It only reads; it changes nothing.
 
-## Why
+## Security case study 1 · What survives key deactivation?
 
-When a key leaks, the usual fix is to rotate it. In a test on real AWS, an access key was deactivated and refused within 10 seconds, but a session already issued with that key kept working for as long as it was watched. Containment means finding every place a credential reaches, including the sessions it opened, before you can cut it. This tool does the finding and the planning.
+In a controlled AWS test, requests using a deactivated key failed within ten seconds. A session issued before deactivation still worked at the end of observation. Testing only the original key would have given the responder a false sense of closure.
+
+**Decision.** Map credential relationships before planning containment. The plan separates the affected credentials, their dependents and the work required to verify access afterward. A key inventory alone loses those relationships. Keeping the public tool read-only lets a responder inspect the plan before any service is disrupted.
+
+**Verification boundary.** The observation establishes a gap in the original check. It does not measure the full session lifetime or demonstrate successful revocation. A responder would need independent evidence that both forms of access were refused. The automated tests below use simulated AWS services.
+
+## Security case study 2 · An empty list with two meanings
+
+A collector that receives a permission error can produce the same blank report as a successful query that found no secrets. The two outcomes call for different decisions. This regression scenario uses simulated data.
+
+**Decision.** Preserve the collection gap in the map and mark affected plan stages incomplete. Substituting an empty list would hide uncertainty. Stopping the entire collection would discard evidence from other sources.
+
+**Verification.** The suite simulates denied access and checks the map, unknown exposure and incomplete plan stages. The [threat model](docs/THREAT_MODEL.md) describes the remaining blind spots. An incomplete map cannot establish the absence of access paths, and the exported graph itself needs protection.
+
+**[Verified CI run at 7c4f0ac](https://github.com/DanielAPayne/firebreak-map/actions/runs/44450525574/job/135313039735)** · 36 tests passed on Python 3.13 with the AWS test dependencies installed. The dependency-free phase skipped 11 AWS tests.
 
 ## See it in a minute
 
